@@ -19,6 +19,7 @@ public:
     {
         void* context = nullptr;
         void (*craft)(void*) = nullptr;
+        void (*artifact_lock)(void*) = nullptr;
         void (*raw_message)(void*, UINT, WPARAM, LPARAM) = nullptr;
         void (*device)(void*, managed::InputDevice) = nullptr;
     };

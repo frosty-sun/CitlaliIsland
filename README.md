@@ -19,7 +19,7 @@ src/
   plugin.h                  项目统一先导头（所有 .cpp 首先包含）
   contract/                 共享内存 ABI（布局不可随意改动）
     Offsets.h               Slot 枚举与 45 槽位 DWORD OffsetTable
-    SharedConfig.h          140 字节配置前缀 + OffsetTable，static_assert 校验
+    SharedConfig.h          144 字节配置前缀 + OffsetTable，static_assert 校验
   interop/
     Managed.h               IL2CPP 字符串/List/Array/指针读取辅助与输入设备枚举
   runtime/                  平台与基础服务
@@ -41,7 +41,7 @@ src/
     CameraModule.*          反角色虚化、水下马赛克、迷雾、镜头特写
     RenderModule.*          帧率、隐藏草地、伤害跳字
     InterfaceModule.*       任务横幅、玩家信息/UID 水印、时间页面加速、秘境开图、派蒙菜单折叠
-    GameplayModule.*        树脂过滤、跳过对话冷却、队伍进度条、合成、凯瑟琳重定向
+    GameplayModule.*        树脂过滤、跳过对话冷却、队伍进度条、合成、凯瑟琳重定向、圣遗物锁定快捷键
     CompanionModule.*       显示派蒙
     InputModule.*           触摸模式、手柄热切换
     Engine.*                功能初始化、主 Hook 安装、逐帧分发
@@ -70,7 +70,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 7.3.0
 
 - 共享内存名：`4F3E8543-40F7-4808-82DC-21E48A6037A7`
 - 宿主持有共享内存配置块并持续刷新开关；插件读取开关，写回 `State`（`Started` / `Error` / `Stopped`）和 `Uid`。
-- 配置块前 140 字节与宿主结构逐字段对应，后面是 45 个 DWORD 偏移槽；`contract/SharedConfig.h` 的 `static_assert` 会阻止意外改动布局。
+- 配置块前 144 字节与宿主结构逐字段对应，后面是 45 个 DWORD 偏移槽；`contract/SharedConfig.h` 的 `static_assert` 会阻止意外改动布局。
 - 默认由 `client/OffsetResolver.cpp` 按特征码解析全部偏移；若宿主把 `ProvideOffsets` 置为 `TRUE`，则采用宿主在偏移表中填入的 RVA，仅对缺失的衍生偏移自行补扫。
 
 ## 功能列表
@@ -84,6 +84,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 7.3.0
 - 显示派蒙、隐藏玩家信息、隐藏 UID 水印
 - 调整时间页面跳过动画
 - 合成快捷键与合成入口重定向
+- 圣遗物锁定快捷键（在圣遗物详情界面锁定/解锁当前圣遗物）
 - 秘境中允许打开地图
 - 移除对话跳过冷却
 - 凯瑟琳每日委托入口重定向

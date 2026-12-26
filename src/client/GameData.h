@@ -33,6 +33,7 @@ inline constexpr const char* kProfileBirthdayPath = "/Canvas/Pages/PlayerProfile
 inline constexpr const char* kChatPath = "/Canvas/Dialogs/DialogLayer(Clone)/ChatDialog";
 inline constexpr const char* kWatermarkUidPath = "/BetaWatermarkCanvas(Clone)/Panel/TxtUID";
 inline constexpr const char* kQuestBannerPath = "/Canvas/Pages/InLevelMapPage/GrpMap/GrpPointTips/Layout/QuestBanner";
+inline constexpr const char* kBagPagePath = "/Canvas/Pages/BagPage";
 
 inline constexpr const char* kCraftPage = "SynthesisPage";
 inline constexpr const char* kExplorationPage = "0";

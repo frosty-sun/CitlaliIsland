@@ -157,8 +157,18 @@ LRESULT WindowRouter::dispatch(HWND window, UINT message, WPARAM wparam, LPARAM 
         return 0;
     }
 
-    if (message == WM_KEYDOWN && LOWORD(wparam) == config_.craft_hotkey && callbacks_.craft != nullptr)
-        callbacks_.craft(callbacks_.context);
+    if (message == WM_KEYDOWN && (lparam & (1LL << 30)) == 0)
+    {
+        const WORD key = LOWORD(wparam);
+        if (config_.craft_hotkey != 0 && key == config_.craft_hotkey && callbacks_.craft != nullptr)
+            callbacks_.craft(callbacks_.context);
+        if (config_.artifact_lock_hotkey != 0
+            && key == config_.artifact_lock_hotkey
+            && callbacks_.artifact_lock != nullptr)
+        {
+            callbacks_.artifact_lock(callbacks_.context);
+        }
+    }
 
     if (observed_input(message) && callbacks_.raw_message != nullptr)
         callbacks_.raw_message(callbacks_.context, message, wparam, lparam);

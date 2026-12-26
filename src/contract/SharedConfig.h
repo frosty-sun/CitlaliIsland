@@ -50,14 +50,15 @@ struct SharedConfig
     BOOL fast_dialog;
     BOOL route_catherine;
     BOOL legacy_paimon_menu;
+    DWORD artifact_lock_hotkey;
 
     OffsetTable offsets;
 };
 
-static_assert(offsetof(SharedConfig, offsets) == 140,
-    "prefix part of SharedConfig must remain 140 bytes");
-static_assert(sizeof(SharedConfig) == 140 + sizeof(OffsetTable),
-    "SharedConfig must be the 140-byte prefix plus 45 DWORD offsets");
+static_assert(offsetof(SharedConfig, offsets) == 144,
+    "prefix part of SharedConfig must remain 144 bytes");
+static_assert(sizeof(SharedConfig) == 144 + sizeof(OffsetTable),
+    "SharedConfig must be the 144-byte prefix plus 45 DWORD offsets");
 
 static_assert(offsetof(SharedConfig, uid) == 12, "uid offset changed");
 static_assert(offsetof(SharedConfig, fov_override) == 24, "fov override offset changed");
@@ -67,4 +68,5 @@ static_assert(offsetof(SharedConfig, keep_resin_106) == 72, "resin 106 offset ch
 static_assert(offsetof(SharedConfig, craft_hotkey) == 116, "craft hotkey offset changed");
 static_assert(offsetof(SharedConfig, fast_dialog) == 128, "fast dialog offset changed");
 static_assert(offsetof(SharedConfig, legacy_paimon_menu) == 136, "legacy paimon offset changed");
+static_assert(offsetof(SharedConfig, artifact_lock_hotkey) == 140, "artifact lock hotkey offset changed");
 }

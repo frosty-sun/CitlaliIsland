@@ -28,6 +28,7 @@ struct ModuleState
     client::GameBridge& bridge;
     bool update_seen = false;
     std::atomic<bool> craft_pending{ false };
+    std::atomic<bool> artifact_lock_pending{ false };
 
     bool blocked(int feature_enabled) const noexcept
     {

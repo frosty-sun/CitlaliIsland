@@ -110,6 +110,7 @@ void PluginApp::dump_config() const
     log_.format("FastSkipTalk = %d", static_cast<int>(config_.fast_dialog));
     log_.format("RedirectCatherine = %d", static_cast<int>(config_.route_catherine));
     log_.format("LegacyPaimonMenu = %d", static_cast<int>(config_.legacy_paimon_menu));
+    log_.format("ArtifactLockHotkey = 0x%lX", config_.artifact_lock_hotkey);
 }
 
 void PluginApp::dump_offsets() const

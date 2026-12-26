@@ -34,6 +34,10 @@ Engine::Engine(
         {
             static_cast<Engine*>(context)->state_.craft_pending.store(true);
         },
+        [](void* context)
+        {
+            static_cast<Engine*>(context)->state_.artifact_lock_pending.store(true);
+        },
         [](void* context, UINT message, WPARAM wparam, LPARAM lparam)
         {
             static_cast<Engine*>(context)->state_.pad.on_window_message(message, wparam, lparam);
@@ -102,6 +106,7 @@ void Engine::dispatch()
     input_.tick_touch();
     input_.tick_pad_switch();
     gameplay_.tick_combine();
+    gameplay_.tick_artifact_lock();
 }
 
 void Engine::hide_watermark()
