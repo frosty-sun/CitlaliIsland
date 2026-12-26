@@ -1,0 +1,18 @@
+# Build outputs
+/bin/
+/obj/
+/dist/
+*.pdb
+*.ilk
+*.lib
+*.exp
+
+# Visual Studio / editor
+/.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+
+# Local agent onboarding notes
+/Agent.md
