@@ -85,6 +85,7 @@
     <ClCompile Include="src/client/OffsetResolver.cpp" />
     <ClCompile Include="src/client/Signatures.cpp" />
     <ClCompile Include="src/main.cpp" />
+    <ClCompile Include="src/modules/AutopickupModule.cpp" />
     <ClCompile Include="src/modules/CameraModule.cpp" />
     <ClCompile Include="src/modules/CompanionModule.cpp" />
     <ClCompile Include="src/modules/Engine.cpp" />
@@ -116,6 +117,8 @@
     <ClInclude Include="src/contract/Offsets.h" />
     <ClInclude Include="src/contract/SharedConfig.h" />
     <ClInclude Include="src/interop/Managed.h" />
+    <ClInclude Include="src/modules/AutopickupData.h" />
+    <ClInclude Include="src/modules/AutopickupModule.h" />
     <ClInclude Include="src/modules/CameraModule.h" />
     <ClInclude Include="src/modules/CompanionModule.h" />
     <ClInclude Include="src/modules/Engine.h" />

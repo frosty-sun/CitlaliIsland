@@ -27,6 +27,7 @@ Engine::Engine(
     , gameplay_(state_)
     , companion_(state_)
     , input_(state_)
+    , autopickup_(state_)
 {
     window.set_callbacks(rt::WindowRouter::Callbacks{
         this,
@@ -54,25 +55,29 @@ void Engine::initialize()
 {
     self_ = this;
 
-    camera_.init_perspective();
-    camera_.init_dive();
-    camera_.init_camera_move();
-    render_.init_fps();
-    render_.init_grass();
-    render_.init_damage_text();
-    interface_.init_quest_banner();
-    interface_.init_profile_page();
-    interface_.init_clock_speed();
-    interface_.init_weak_map();
-    interface_.init_legacy_paimon();
-    gameplay_.init_resin_filter();
-    gameplay_.init_fast_dialog();
-    gameplay_.init_team_progress();
-    companion_.init();
-    gameplay_.init_combine();
-    gameplay_.init_catherine();
+    if (state_.config.enable_enhancements)
+    {
+        camera_.init_perspective();
+        camera_.init_dive();
+        camera_.init_camera_move();
+        render_.init_fps();
+        render_.init_grass();
+        render_.init_damage_text();
+        interface_.init_quest_banner();
+        interface_.init_profile_page();
+        interface_.init_clock_speed();
+        interface_.init_weak_map();
+        interface_.init_legacy_paimon();
+        gameplay_.init_resin_filter();
+        gameplay_.init_fast_dialog();
+        gameplay_.init_team_progress();
+        companion_.init();
+        gameplay_.init_combine();
+        gameplay_.init_catherine();
+        install_master_hooks();
+    }
 
-    install_master_hooks();
+    autopickup_.init();
 }
 
 void Engine::install_master_hooks()

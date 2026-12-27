@@ -53,6 +53,7 @@ private:
     GameplayModule gameplay_;
     CompanionModule companion_;
     InputModule input_;
+    AutopickupModule autopickup_;
 
     void* fov_trampoline_ = nullptr;
     void* uid_trampoline_ = nullptr;

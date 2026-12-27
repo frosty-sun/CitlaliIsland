@@ -25,5 +25,6 @@
 #include "modules/GameplayModule.h"
 #include "modules/CompanionModule.h"
 #include "modules/InputModule.h"
+#include "modules/AutopickupModule.h"
 #include "modules/Engine.h"
 #include "app/PluginApp.h"

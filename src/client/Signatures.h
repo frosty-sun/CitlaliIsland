@@ -63,6 +63,9 @@ enum class Id : std::uint8_t
     InputMouseOversea,
     InputGamepadOversea,
     CatherineCtorOversea,
+    AutoPickupHook,
+    AutoPickupCount,
+    AutoPickupConfirm,
     Count,
 };
 

@@ -70,7 +70,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 7.3.0
 
 - 共享内存名：`4F3E8543-40F7-4808-82DC-21E48A6037A7`
 - 宿主持有共享内存配置块并持续刷新开关；插件读取开关，写回 `State`（`Started` / `Error` / `Stopped`）和 `Uid`。
-- 配置块前 144 字节与宿主结构逐字段对应，后面是 45 个 DWORD 偏移槽；`contract/SharedConfig.h` 的 `static_assert` 会阻止意外改动布局。
+- 配置块前 144 字节与宿主结构逐字段对应，后面是 45 个 DWORD 偏移槽和自动拾取配置；`contract/SharedConfig.h` 的 `static_assert` 会阻止意外改动布局。
 - 默认由 `client/OffsetResolver.cpp` 按特征码解析全部偏移；若宿主把 `ProvideOffsets` 置为 `TRUE`，则采用宿主在偏移表中填入的 RVA，仅对缺失的衍生偏移自行补扫。
 
 ## 功能列表
@@ -89,4 +89,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 7.3.0
 - 移除对话跳过冷却
 - 凯瑟琳每日委托入口重定向
 - 派蒙菜单折叠（千星奇域商城/推荐入口）
+- 自动拾取（1~4 星掉落物 / 圣遗物 / 采集物分类、三组黑名单预设）
 - 千星奇域场景检测与白名单

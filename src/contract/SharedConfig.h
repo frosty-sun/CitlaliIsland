@@ -10,6 +10,8 @@ enum class LoadState : DWORD
     Stopped = 3,
 };
 
+inline constexpr std::size_t kAutopickupBlacklistBytes = 512;
+
 // Memory image shared with the launcher. Field offsets and sizes are part of
 // the wire contract: the launcher reads/writes this block directly.
 struct SharedConfig
@@ -53,12 +55,26 @@ struct SharedConfig
     DWORD artifact_lock_hotkey;
 
     OffsetTable offsets;
+
+    // 位于偏移表之后的扩展配置：宿主的“启用游戏增强”总开关与自动拾取配置。
+    BOOL enable_enhancements;
+    BOOL autopickup_enabled;
+    BOOL autopickup_star1;
+    BOOL autopickup_star2;
+    BOOL autopickup_star3;
+    BOOL autopickup_star4;
+    BOOL autopickup_artifact;
+    BOOL autopickup_collectible;
+    DWORD autopickup_preset;
+    char autopickup_blacklist1[kAutopickupBlacklistBytes];
+    char autopickup_blacklist2[kAutopickupBlacklistBytes];
+    char autopickup_blacklist3[kAutopickupBlacklistBytes];
 };
 
 static_assert(offsetof(SharedConfig, offsets) == 144,
     "prefix part of SharedConfig must remain 144 bytes");
-static_assert(sizeof(SharedConfig) == 144 + sizeof(OffsetTable),
-    "SharedConfig must be the 144-byte prefix plus 45 DWORD offsets");
+static_assert(sizeof(SharedConfig) == 144 + sizeof(OffsetTable) + 9 * sizeof(DWORD) + 3 * kAutopickupBlacklistBytes,
+    "SharedConfig must be the 144-byte prefix, offset table and extended config");
 
 static_assert(offsetof(SharedConfig, uid) == 12, "uid offset changed");
 static_assert(offsetof(SharedConfig, fov_override) == 24, "fov override offset changed");
@@ -69,4 +85,11 @@ static_assert(offsetof(SharedConfig, craft_hotkey) == 116, "craft hotkey offset 
 static_assert(offsetof(SharedConfig, fast_dialog) == 128, "fast dialog offset changed");
 static_assert(offsetof(SharedConfig, legacy_paimon_menu) == 136, "legacy paimon offset changed");
 static_assert(offsetof(SharedConfig, artifact_lock_hotkey) == 140, "artifact lock hotkey offset changed");
+static_assert(offsetof(SharedConfig, enable_enhancements) == 324, "enable enhancements offset changed");
+static_assert(offsetof(SharedConfig, autopickup_enabled) == 328, "autopickup enabled offset changed");
+static_assert(offsetof(SharedConfig, autopickup_preset) == 356, "autopickup preset offset changed");
+static_assert(offsetof(SharedConfig, autopickup_blacklist1) == 360, "autopickup blacklist1 offset changed");
+static_assert(offsetof(SharedConfig, autopickup_blacklist2) == 360 + kAutopickupBlacklistBytes, "autopickup blacklist2 offset changed");
+static_assert(offsetof(SharedConfig, autopickup_blacklist3) == 360 + 2 * kAutopickupBlacklistBytes, "autopickup blacklist3 offset changed");
+static_assert(sizeof(SharedConfig) == 1896, "SharedConfig total size changed");
 }
