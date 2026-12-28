@@ -8,6 +8,7 @@
 #include "runtime/GameImage.h"
 #include "runtime/MemoryScanner.h"
 #include "runtime/RuntimeLog.h"
+#include "runtime/ConfigFile.h"
 #include "runtime/BytePatch.h"
 #include "runtime/HookUtil.h"
 #include "runtime/Call.h"

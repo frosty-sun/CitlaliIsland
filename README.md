@@ -69,9 +69,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 7.3.0
 ## 宿主通信
 
 - 共享内存名：`4F3E8543-40F7-4808-82DC-21E48A6037A7`
-- 宿主持有共享内存配置块并持续刷新开关；插件读取开关，写回 `State`（`Started` / `Error` / `Stopped`）和 `Uid`。
-- 配置块前 144 字节与宿主结构逐字段对应，后面是 45 个 DWORD 偏移槽和自动拾取配置；`contract/SharedConfig.h` 的 `static_assert` 会阻止意外改动布局。
-- 默认由 `client/OffsetResolver.cpp` 按特征码解析全部偏移；若宿主把 `ProvideOffsets` 置为 `TRUE`，则采用宿主在偏移表中填入的 RVA，仅对缺失的衍生偏移自行补扫。
+- 共享内存中只保留控制块 `SharedHeader`（`contract/SharedConfig.h`）：运行状态、`Uid`、偏移表、配置修订号 `config_revision` 以及 UTF-16 配置文件路径 `config_path`。
+- 业务配置以 JSON 文件形式由宿主写入（`{"values": { ... }}`，键名与宿主插件清单一致），插件启动时读取一次，之后每帧检查 `config_revision`，变化即重新解析 `runtime/ConfigFile.cpp`，修改界面设置可在游戏运行中热生效。
+- 未知配置键会被忽略、缺失键保留默认值，因此新增设置项只需宿主清单与插件解析两侧各自补一个键，无需再改动共享内存布局。
+- 默认由 `client/OffsetResolver.cpp` 按特征码解析全部偏移；若宿主把 `HostSuppliesOffsets` 置为 `TRUE`，则采用宿主在偏移表中填入的 RVA，仅对缺失的衍生偏移自行补扫。
 
 ## 功能列表
 

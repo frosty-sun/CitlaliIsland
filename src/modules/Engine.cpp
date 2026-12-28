@@ -14,6 +14,7 @@ Engine* Engine::self_ = nullptr;
 
 Engine::Engine(
     contract::SharedConfig& config,
+    contract::SharedHeader& header,
     const rt::GameImage& image,
     const rt::RuntimeLog& log,
     rt::WindowRouter& window,
@@ -21,6 +22,7 @@ Engine::Engine(
     rt::SceneGuard& scene,
     client::GameBridge& bridge)
     : state_{ config, image, log, window, pad, scene, bridge }
+    , header_(header)
     , camera_(state_)
     , render_(state_)
     , interface_(state_)
@@ -51,9 +53,34 @@ Engine::Engine(
     window.pair_pad(&state_.pad);
 }
 
+void Engine::reload_config(bool force)
+{
+    const DWORD revision = header_.config_revision;
+    if (!force && revision == loaded_revision_)
+        return;
+
+    contract::SharedConfig next = state_.config;
+    std::string error;
+    if (!rt::load_plugin_config(header_.config_path, next, error))
+    {
+        // 记录已见修订号，避免文件缺失时每帧重复报错
+        loaded_revision_ = revision;
+        state_.log.format("[Config] reload failed: %s", error.c_str());
+        return;
+    }
+    // 宿主运行时状态与偏移表不来自 JSON，保持现状
+    next.offsets = state_.config.offsets;
+    next.uid = state_.config.uid;
+    next.global_server = state_.config.global_server;
+    next.host_supplies_offsets = state_.config.host_supplies_offsets;
+    state_.config = next;
+    loaded_revision_ = revision;
+}
+
 void Engine::initialize()
 {
     self_ = this;
+    reload_config(true);
 
     if (state_.config.enable_enhancements)
     {
@@ -74,10 +101,12 @@ void Engine::initialize()
         companion_.init();
         gameplay_.init_combine();
         gameplay_.init_catherine();
-        install_master_hooks();
     }
 
     autopickup_.init();
+    install_update_hook();
+    if (state_.config.enable_enhancements)
+        install_master_hooks();
 }
 
 void Engine::install_master_hooks()
@@ -97,8 +126,23 @@ void Engine::install_master_hooks()
 
     install(contract::Slot::SetFov, reinterpret_cast<void*>(&Engine::fov_hook), &fov_trampoline_, "SetFov");
     install(contract::Slot::SetUid, reinterpret_cast<void*>(&Engine::uid_hook), &uid_trampoline_, "SetUid");
-    install(contract::Slot::GameUpdate, reinterpret_cast<void*>(&Engine::update_hook), &update_trampoline_, "GameUpdate");
     install(contract::Slot::SetWaterMaskUID, reinterpret_cast<void*>(&Engine::watermark_hook), &watermark_trampoline_, "SetWaterMaskUID");
+}
+
+void Engine::install_update_hook()
+{
+    if (update_trampoline_ != nullptr)
+        return;
+    const DWORD rva = state_.config.offsets[contract::Slot::GameUpdate];
+    if (rva == 0)
+        return;
+    void* target = state_.image.at(rva);
+    if (!target)
+        return;
+    const MH_STATUS status = MH_CreateHook(
+        target, reinterpret_cast<void*>(&Engine::update_hook), &update_trampoline_);
+    if (status != MH_OK)
+        state_.log.format("[Hook] GameUpdate install failed: %d", static_cast<int>(status));
 }
 
 void Engine::dispatch()
@@ -126,6 +170,7 @@ void __fastcall Engine::fov_hook(void* self, float fov)
         return;
 
     engine->state_.update_seen = true;
+    engine->reload_config(false);
     engine->dispatch();
 
     if (fov > 30.0f && engine->state_.config.fov_override && !engine->state_.scene.guarded())
@@ -142,6 +187,7 @@ void __fastcall Engine::uid_hook(void* self, uint32_t uid)
         return;
 
     engine->state_.config.uid = uid;
+    engine->header_.uid = uid;
     if (engine->uid_trampoline_)
         rt::call_original<UidFn>(engine->uid_trampoline_, self, uid);
 }
@@ -157,6 +203,9 @@ void __fastcall Engine::update_hook(void* self)
 
     if (engine->update_trampoline_)
         rt::call_original<UpdateFn>(engine->update_trampoline_, self);
+
+    // 每帧检查配置修订号，使界面上的修改在游戏运行中即时生效。
+    engine->reload_config(false);
 }
 
 void __fastcall Engine::watermark_hook(void* self, void* text, bool flag)

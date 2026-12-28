@@ -11,9 +11,39 @@ enum class LoadState : DWORD
 };
 
 inline constexpr std::size_t kAutopickupBlacklistBytes = 512;
+inline constexpr std::size_t kConfigPathChars = 260;
 
-// Memory image shared with the launcher. Field offsets and sizes are part of
-// the wire contract: the launcher reads/writes this block directly.
+// Shared-memory control block mapped by both host and plugin. Business
+// settings are delivered through a JSON file whose path lives in this block;
+// the host bumps `config_revision` after replacing the file so the plugin can
+// reload lightweight per-frame.
+struct SharedHeader
+{
+    DWORD bytes;
+    LoadState state;
+    DWORD last_error;
+    DWORD uid;
+    BOOL global_server;
+    BOOL host_supplies_offsets;
+    DWORD config_revision;
+    DWORD reserved;
+    wchar_t config_path[kConfigPathChars];
+    OffsetTable offsets;
+};
+
+static_assert(sizeof(SharedHeader) == 732, "SharedHeader size must match host");
+static_assert(offsetof(SharedHeader, bytes) == 0, "bytes offset changed");
+static_assert(offsetof(SharedHeader, state) == 4, "state offset changed");
+static_assert(offsetof(SharedHeader, last_error) == 8, "last error offset changed");
+static_assert(offsetof(SharedHeader, uid) == 12, "uid offset changed");
+static_assert(offsetof(SharedHeader, global_server) == 16, "global server offset changed");
+static_assert(offsetof(SharedHeader, host_supplies_offsets) == 20, "provide offsets offset changed");
+static_assert(offsetof(SharedHeader, config_revision) == 24, "config revision offset changed");
+static_assert(offsetof(SharedHeader, config_path) == 32, "config path offset changed");
+static_assert(offsetof(SharedHeader, offsets) == 552, "offset table offset changed");
+
+// Process-local runtime settings filled from the JSON config file and the
+// shared header. Field names stay in sync with the config loader keys.
 struct SharedConfig
 {
     DWORD bytes;
@@ -56,7 +86,7 @@ struct SharedConfig
 
     OffsetTable offsets;
 
-    // 位于偏移表之后的扩展配置：宿主的“启用游戏增强”总开关与自动拾取配置。
+    // 扩展配置：宿主的“启用游戏增强”总开关与自动拾取配置。
     BOOL enable_enhancements;
     BOOL autopickup_enabled;
     BOOL autopickup_star1;

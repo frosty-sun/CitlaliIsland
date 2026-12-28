@@ -8,7 +8,7 @@ constexpr wchar_t kSharedRegion[] = L"4F3E8543-40F7-4808-82DC-21E48A6037A7";
 
 struct ModuleSession
 {
-    contract::SharedConfig* config = nullptr;
+    contract::SharedHeader* header = nullptr;
     PluginApp* app = nullptr;
     std::atomic<bool> ready{ false };
 };
@@ -30,22 +30,30 @@ void open_debug_console()
 }
 }
 
-PluginApp::PluginApp(contract::SharedConfig& config)
-    : config_(config)
+PluginApp::PluginApp(contract::SharedHeader& header)
+    : header_(header)
+    , config_{}
     , image_(rt::GameImage::locate())
-    , log_(config)
-    , window_(config, log_)
+    , log_(config_)
+    , window_(config_, log_)
     , pad_(log_, window_)
     , scene_(log_)
     , bridge_(image_)
-    , engine_(config, image_, log_, window_, pad_, scene_, bridge_)
+    , engine_(config_, header_, image_, log_, window_, pad_, scene_, bridge_)
 {
+    config_.uid = header.uid;
+    config_.global_server = header.global_server;
+    config_.host_supplies_offsets = header.host_supplies_offsets;
+    config_.offsets = header.offsets;
 }
 
 bool PluginApp::start()
 {
     if (!image_.ready())
         return false;
+
+    // 业务配置来自 JSON 文件，需在读取 verbose_log 之前加载。
+    engine_.reload_config(true);
 
     if (config_.verbose_log)
         open_debug_console();
@@ -135,20 +143,20 @@ DWORD WINAPI PluginApp::worker_main(LPVOID)
     if (!mapping)
         return 1;
 
-    g_session.config = static_cast<contract::SharedConfig*>(
+    g_session.header = static_cast<contract::SharedHeader*>(
         MapViewOfFile(mapping, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, 0));
     CloseHandle(mapping);
-    if (!g_session.config)
+    if (!g_session.header)
         return 1;
 
-    g_session.config->bytes = sizeof(contract::SharedConfig);
-    g_session.config->state = contract::LoadState::Started;
+    g_session.header->bytes = sizeof(contract::SharedHeader);
+    g_session.header->state = contract::LoadState::Started;
 
     // Keep the app alive for the lifetime of the process: detours point into it.
-    auto* instance = new PluginApp(*g_session.config);
+    auto* instance = new PluginApp(*g_session.header);
     if (!instance->start())
     {
-        g_session.config->state = contract::LoadState::Error;
+        g_session.header->state = contract::LoadState::Error;
         delete instance;
         return 1;
     }
@@ -165,11 +173,11 @@ void PluginApp::shutdown_module()
         MH_DisableHook(MH_ALL_HOOKS);
         MH_Uninitialize();
     }
-    if (g_session.config)
+    if (g_session.header)
     {
-        g_session.config->state = contract::LoadState::Stopped;
-        UnmapViewOfFile(g_session.config);
-        g_session.config = nullptr;
+        g_session.header->state = contract::LoadState::Stopped;
+        UnmapViewOfFile(g_session.header);
+        g_session.header = nullptr;
     }
 }
 

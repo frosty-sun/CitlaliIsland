@@ -94,6 +94,7 @@
     <ClCompile Include="src/modules/InterfaceModule.cpp" />
     <ClCompile Include="src/modules/RenderModule.cpp" />
     <ClCompile Include="src/runtime/BytePatch.cpp" />
+    <ClCompile Include="src/runtime/ConfigFile.cpp" />
     <ClCompile Include="src/runtime/GameImage.cpp" />
     <ClCompile Include="src/runtime/MemoryScanner.cpp" />
     <ClCompile Include="src/runtime/PadDetector.cpp" />
@@ -128,6 +129,7 @@
     <ClInclude Include="src/modules/ModuleState.h" />
     <ClInclude Include="src/modules/RenderModule.h" />
     <ClInclude Include="src/runtime/BytePatch.h" />
+    <ClInclude Include="src/runtime/ConfigFile.h" />
     <ClInclude Include="src/runtime/GameImage.h" />
     <ClInclude Include="src/runtime/HookUtil.h" />
     <ClInclude Include="src/runtime/MemoryScanner.h" />

@@ -5,7 +5,7 @@ namespace citlali::app
 class PluginApp
 {
 public:
-    explicit PluginApp(contract::SharedConfig& config);
+    explicit PluginApp(contract::SharedHeader& header);
 
     bool start();
     bool hooks_ready() const noexcept { return hooks_ready_; }
@@ -17,7 +17,8 @@ private:
     void dump_config() const;
     void dump_offsets() const;
 
-    contract::SharedConfig& config_;
+    contract::SharedHeader& header_;
+    contract::SharedConfig config_;
     rt::GameImage image_;
     rt::RuntimeLog log_;
     rt::WindowRouter window_;

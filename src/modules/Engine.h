@@ -3,6 +3,7 @@
 namespace citlali::contract
 {
 struct SharedConfig;
+struct SharedHeader;
 }
 
 namespace citlali::rt
@@ -27,6 +28,7 @@ class Engine
 public:
     Engine(
         contract::SharedConfig& config,
+        contract::SharedHeader& header,
         const rt::GameImage& image,
         const rt::RuntimeLog& log,
         rt::WindowRouter& window,
@@ -35,6 +37,8 @@ public:
         client::GameBridge& bridge);
 
     void initialize();
+    /// 从 JSON 配置文件重新加载业务配置；force=false 时仅在修订号变化时加载。
+    void reload_config(bool force);
     void dispatch();
     void hide_watermark();
 
@@ -45,8 +49,10 @@ private:
     static void __fastcall watermark_hook(void* self, void* text, bool flag);
 
     void install_master_hooks();
+    void install_update_hook();
 
     ModuleState state_;
+    contract::SharedHeader& header_;
     CameraModule camera_;
     RenderModule render_;
     InterfaceModule interface_;
@@ -59,6 +65,7 @@ private:
     void* uid_trampoline_ = nullptr;
     void* update_trampoline_ = nullptr;
     void* watermark_trampoline_ = nullptr;
+    DWORD loaded_revision_ = 0;
 
     static Engine* self_;
 };
