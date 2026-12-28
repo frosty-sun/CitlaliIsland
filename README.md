@@ -55,7 +55,7 @@ vendor/minhook/             MinHook 1.3.4（BSD 许可，源码内置，无需 v
 需要 Visual Studio 2022（MSVC v143 工具集）和 Windows 10/11 SDK：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 7.3.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 0.1.0
 ```
 
 产物：
@@ -63,7 +63,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 7.3.0
 - `bin\x64\Release\CitlaliIsland.dll`
 - `dist\CitlaliIsland_<Version>.dll`
 
-`-Version` 对应支持的游戏版本，用于宿主程序选择匹配版本的 DLL。  
+`-Version` 是插件自身版本号（由根目录 `VERSION` 文件维护，省略时自动读取），当前为 `0.1.0`。  
+插件版本与游戏版本解耦：当前适配游戏 7.3.0，更新插件只需发布新的插件版本，不需要修改宿主工具箱。  
 如果 MSBuild 不在 PATH，可用 `-MSBuildPath <path-to-MSBuild.exe>` 指定。
 
 ## 宿主通信
@@ -75,12 +76,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 7.3.0
 
 ## 插件清单与发布
 
-根目录的 `plugins.json` 是插件自带的工具箱界面清单（`island` 游戏增强 + `autopickup` 自动拾取），与工具箱内置兜底清单同构。发布 GitHub Release 时请一并上传：
+根目录的 `plugins.json` 是插件自带的工具箱界面清单（`island` 游戏增强 + `autopickup` 自动拾取），与工具箱内置兜底清单同构。Release 资产包含：
 
-- `CitlaliIsland_<版本>.dll`（或包含该 DLL 的压缩包）
+- `CitlaliIsland_<版本>.dll`
 - `plugins.json`（新增/调整设置项时更新）
 
 工具箱更新插件时会同时下载 DLL 与清单并写入 `{数据目录}\plugins\`，重启工具箱后按新清单渲染设置项，因此新增设置项不需要更新工具箱版本。
+
+### 自动发布
+
+仓库通过 GitHub Actions（`.github/workflows/release.yml`）在推送到 `main` 分支时自动构建并发布 Release：
+
+1. 读取 `VERSION` 文件作为版本号（标签 `v<version>`）；
+2. 使用 MSBuild 执行 `build.ps1 -Configuration Release`；
+3. 以最近一次 Release 之后的提交信息生成更新说明；
+4. 创建或更新对应标签的 GitHub Release，并上传 DLL 与 `plugins.json`。
+
+发布新版本时只需更新 `VERSION`（以及必要时的清单/配置键），合并到 `main` 即可。
 - 默认由 `client/OffsetResolver.cpp` 按特征码解析全部偏移；若宿主把 `HostSuppliesOffsets` 置为 `TRUE`，则采用宿主在偏移表中填入的 RVA，仅对缺失的衍生偏移自行补扫。
 
 ## 功能列表

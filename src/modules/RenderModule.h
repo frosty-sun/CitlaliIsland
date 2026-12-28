@@ -29,6 +29,7 @@ private:
     void* active_trampoline_ = nullptr;
     void* damage_trampoline_ = nullptr;
     bool last_guarded_ = false;
+    ULONGLONG last_banner_hint_log_ = 0;
     static RenderModule* self_;
 };
 }

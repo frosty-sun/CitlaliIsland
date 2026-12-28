@@ -152,7 +152,7 @@ void CompanionModule::tick()
         return;
     }
 
-    if (!state_.bridge.fn_get_active || !state_.bridge.fn_paimon_appear)
+    if (!state_.bridge.fn_get_active || !state_.bridge.fn_paimon_appear || !disappear_trampoline_)
         return;
 
     const ULONGLONG now = GetTickCount64();

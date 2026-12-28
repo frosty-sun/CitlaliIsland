@@ -1,11 +1,17 @@
 param(
     [ValidateSet('Release', 'Debug')][string]$Configuration = 'Release',
     [string]$MSBuildPath = '',
-    [string]$Version = '7.3.0'
+    [string]$Version = ''
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Version) {
+    $versionFile = Join-Path $PSScriptRoot 'VERSION'
+    if (Test-Path -LiteralPath $versionFile) {
+        $Version = (Get-Content -Raw -LiteralPath $versionFile).Trim()
+    }
+}
 if ($Version -notmatch '^\d+\.\d+\.\d+$') {
-    throw 'Version must have three numeric components (game version, e.g. 7.3.0).'
+    throw 'Version must have three numeric components (plugin version, e.g. 0.1.0).'
 }
 
 if (-not $MSBuildPath) {

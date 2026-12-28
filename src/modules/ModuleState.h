@@ -29,6 +29,7 @@ struct ModuleState
     bool update_seen = false;
     std::atomic<bool> craft_pending{ false };
     std::atomic<bool> artifact_lock_pending{ false };
+    std::atomic<bool> banner_hide_request{ false };
 
     bool blocked(int feature_enabled) const noexcept
     {

@@ -8,6 +8,18 @@ using FpsReadFn = int (*)();
 using FpsWriteFn = int (*)(int);
 using SetActiveFn = void (*)(void*, bool);
 using DamageFn = void (*)(CITLALI_DAMAGE_CALL_ARGS);
+
+const wchar_t* try_node_name(const client::GameBridge& bridge, void* node)
+{
+    __try
+    {
+        return bridge.node_name(node);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return nullptr;
+    }
+}
 }
 
 RenderModule* RenderModule::self_ = nullptr;
@@ -72,27 +84,74 @@ int __fastcall RenderModule::on_get_fps()
 void __fastcall RenderModule::on_set_active(void* object, bool active)
 {
     RenderModule* module = self_;
-    if (module
-        && module->state_.config.hide_grass
-        && !module->state_.scene.guarded()
-        && active
+    if (!module)
+        return;
+
+    const bool hide_grass = module->state_.config.hide_grass != 0;
+    const bool hide_banner = module->state_.config.hide_quest_banner != 0;
+    if (active
+        && (hide_grass || hide_banner)
         && module->state_.bridge.fn_object_name)
     {
-        const wchar_t* name = module->state_.bridge.node_name(object);
-        if (name && std::wcsstr(name, L"_Grass_") != nullptr)
+        const wchar_t* name = try_node_name(module->state_.bridge, object);
+        if (name)
         {
-            for (const wchar_t* prefix : client::data::kGrassTags)
+            if (hide_grass
+                && !module->state_.scene.guarded()
+                && std::wcsstr(name, L"_Grass_") != nullptr)
             {
-                if (std::wcsstr(name, prefix) != nullptr)
+                for (const wchar_t* prefix : client::data::kGrassTags)
                 {
-                    module->state_.log.wide(name);
+                    if (std::wcsstr(name, prefix) != nullptr)
+                    {
+                        module->state_.log.wide(name);
+                        return;
+                    }
+                }
+            }
+
+            if (hide_banner)
+            {
+                if (std::wcsstr(name, L"QuestBanner") != nullptr)
+                {
+                    // 先照常激活再立即隐藏：保留游戏自身的启用/禁用回调，同时避免本帧显示。
+                    if (module->active_trampoline_)
+                    {
+                        rt::call_original<SetActiveFn>(module->active_trampoline_, object, true);
+                        rt::call_original<SetActiveFn>(module->active_trampoline_, object, false);
+                    }
+                    module->state_.banner_hide_request.store(true);
+                    const ULONGLONG now = GetTickCount64();
+                    if (now - module->last_banner_hint_log_ >= 500)
+                    {
+                        module->last_banner_hint_log_ = now;
+                        trace_quest_banner(
+                            module->state_,
+                            "set-active suppress banner=%p name=%ls",
+                            object,
+                            name);
+                    }
                     return;
+                }
+
+                if (std::wcsstr(name, L"InLevelMapPage") != nullptr
+                    || std::wcsstr(name, L"GrpPointTips") != nullptr
+                    || std::wcsstr(name, L"GrpMap") != nullptr
+                    || std::wcsstr(name, L"MapPage") != nullptr)
+                {
+                    module->state_.banner_hide_request.store(true);
+                    const ULONGLONG now = GetTickCount64();
+                    if (now - module->last_banner_hint_log_ >= 500)
+                    {
+                        module->last_banner_hint_log_ = now;
+                        trace_quest_banner(module->state_, "set-active hint name=%ls", name);
+                    }
                 }
             }
         }
     }
 
-    if (module && module->active_trampoline_)
+    if (module->active_trampoline_)
         rt::call_original<SetActiveFn>(module->active_trampoline_, object, active);
 }
 

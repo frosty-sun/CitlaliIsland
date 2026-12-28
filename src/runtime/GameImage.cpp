@@ -33,6 +33,8 @@ void* GameImage::at(DWORD rva) const noexcept
 {
     if (!ready() || rva == 0)
         return nullptr;
+    if (span_ != 0 && rva >= span_)
+        return nullptr;
     return reinterpret_cast<void*>(base_ + rva);
 }
 

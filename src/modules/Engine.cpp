@@ -151,6 +151,7 @@ void Engine::dispatch()
     camera_.tick_fog();
     render_.tick_fps();
     gameplay_.tick_fast_dialog();
+    interface_.tick_quest_banner();
     companion_.tick();
     input_.tick_touch();
     input_.tick_pad_switch();
@@ -171,7 +172,9 @@ void __fastcall Engine::fov_hook(void* self, float fov)
 
     engine->state_.update_seen = true;
     engine->reload_config(false);
-    engine->dispatch();
+    // 若 GameUpdate Hook 已安装，由它负责每帧 dispatch，避免重复执行。
+    if (!engine->update_trampoline_)
+        engine->dispatch();
 
     if (fov > 30.0f && engine->state_.config.fov_override && !engine->state_.scene.guarded())
         fov = engine->state_.config.fov_value;
@@ -205,7 +208,10 @@ void __fastcall Engine::update_hook(void* self)
         rt::call_original<UpdateFn>(engine->update_trampoline_, self);
 
     // 每帧检查配置修订号，使界面上的修改在游戏运行中即时生效。
+    engine->state_.update_seen = true;
     engine->reload_config(false);
+    // GameUpdate 特征码存在时作为主帧驱动，部分功能特征码失效也不影响其余功能。
+    engine->dispatch();
 }
 
 void __fastcall Engine::watermark_hook(void* self, void* text, bool flag)

@@ -2,6 +2,8 @@
 
 namespace citlali::mod
 {
+void trace_quest_banner(const ModuleState& state, const char* format, ...);
+
 class InterfaceModule
 {
 public:
@@ -14,6 +16,7 @@ public:
     void init_legacy_paimon();
 
     void hide_uid_watermark();
+    void tick_quest_banner();
 
 private:
     static void __fastcall on_quest_banner(void* self);
@@ -33,6 +36,12 @@ private:
     void* map_trampoline_ = nullptr;
     void* paimon_config_trampoline_ = nullptr;
     void* close_clock_page_fn_ = nullptr;
+    void* quest_controller_ = nullptr;
+    ULONGLONG quest_banner_deadline_ = 0;
+    ULONGLONG last_quest_path_check_ = 0;
+    ULONGLONG last_quest_banner_log_ = 0;
+    ULONGLONG last_idle_poll_ = 0;
+    bool quest_banner_logged_ = false;
     static InterfaceModule* self_;
 };
 }

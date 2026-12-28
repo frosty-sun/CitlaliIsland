@@ -28,6 +28,32 @@ void open_debug_console()
         freopen_s(&stream, targets[index], modes[index], outputs[index]);
     }
 }
+
+void append_debug_log(const char* format, ...)
+{
+    char temp[MAX_PATH]{};
+    const DWORD length = GetTempPathA(MAX_PATH, temp);
+    if (length == 0 || length >= MAX_PATH)
+        return;
+    std::string path(temp);
+    path += "citlali-island-banner.log";
+    FILE* file = nullptr;
+    if (fopen_s(&file, path.c_str(), "a") != 0 || !file)
+        return;
+    SYSTEMTIME time{};
+    GetLocalTime(&time);
+    std::fprintf(file, "[%02u:%02u:%02u.%03u] ",
+        static_cast<unsigned>(time.wHour),
+        static_cast<unsigned>(time.wMinute),
+        static_cast<unsigned>(time.wSecond),
+        static_cast<unsigned>(time.wMilliseconds));
+    va_list args;
+    va_start(args, format);
+    std::vfprintf(file, format, args);
+    va_end(args);
+    std::fputc('\n', file);
+    std::fclose(file);
+}
 }
 
 PluginApp::PluginApp(contract::SharedHeader& header)
@@ -75,7 +101,10 @@ bool PluginApp::start()
     if (config_.verbose_log)
         dump_offsets();
 
-    if (MH_EnableHook(MH_ALL_HOOKS) != MH_OK)
+    const MH_STATUS enable_status = MH_EnableHook(MH_ALL_HOOKS);
+    if (config_.verbose_log)
+        append_debug_log("enable-all status=%d", static_cast<int>(enable_status));
+    if (enable_status != MH_OK)
     {
         MH_Uninitialize();
         hooks_ready_ = false;

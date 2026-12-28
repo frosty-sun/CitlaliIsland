@@ -18,6 +18,14 @@ void InputModule::tick_touch()
 
 void InputModule::tick_pad_switch()
 {
+    // 输入设备切换特征码缺失时整个手柄热切换功能不执行。
+    if (!state_.bridge.fn_input_touch
+        || !state_.bridge.fn_input_mouse
+        || !state_.bridge.fn_input_pad)
+    {
+        return;
+    }
+
     if (state_.bridge.fn_find_string
         && state_.bridge.fn_find_node
         && state_.bridge.fn_get_active)
