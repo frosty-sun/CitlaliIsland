@@ -72,6 +72,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 7.3.0
 - 共享内存中只保留控制块 `SharedHeader`（`contract/SharedConfig.h`）：运行状态、`Uid`、偏移表、配置修订号 `config_revision` 以及 UTF-16 配置文件路径 `config_path`。
 - 业务配置以 JSON 文件形式由宿主写入（`{"values": { ... }}`，键名与宿主插件清单一致），插件启动时读取一次，之后每帧检查 `config_revision`，变化即重新解析 `runtime/ConfigFile.cpp`，修改界面设置可在游戏运行中热生效。
 - 未知配置键会被忽略、缺失键保留默认值，因此新增设置项只需宿主清单与插件解析两侧各自补一个键，无需再改动共享内存布局。
+
+## 插件清单与发布
+
+根目录的 `plugins.json` 是插件自带的工具箱界面清单（`island` 游戏增强 + `autopickup` 自动拾取），与工具箱内置兜底清单同构。发布 GitHub Release 时请一并上传：
+
+- `CitlaliIsland_<版本>.dll`（或包含该 DLL 的压缩包）
+- `plugins.json`（新增/调整设置项时更新）
+
+工具箱更新插件时会同时下载 DLL 与清单并写入 `{数据目录}\plugins\`，重启工具箱后按新清单渲染设置项，因此新增设置项不需要更新工具箱版本。
 - 默认由 `client/OffsetResolver.cpp` 按特征码解析全部偏移；若宿主把 `HostSuppliesOffsets` 置为 `TRUE`，则采用宿主在偏移表中填入的 RVA，仅对缺失的衍生偏移自行补扫。
 
 ## 功能列表
