@@ -55,7 +55,7 @@ vendor/minhook/             MinHook 1.3.4（BSD 许可，源码内置，无需 v
 需要 Visual Studio 2022（MSVC v143 工具集）和 Windows 10/11 SDK：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 0.1.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 0.1.1
 ```
 
 产物：
@@ -63,7 +63,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 0.1.0
 - `bin\x64\Release\CitlaliIsland.dll`
 - `dist\CitlaliIsland_<Version>.dll`
 
-`-Version` 是插件自身版本号（由根目录 `VERSION` 文件维护，省略时自动读取），当前为 `0.1.0`。  
+`-Version` 是插件自身版本号（由根目录 `VERSION` 文件维护，省略时自动读取），当前为 `0.1.1`。  
 插件版本与游戏版本解耦：当前适配游戏 7.3.0，更新插件只需发布新的插件版本，不需要修改宿主工具箱。  
 如果 MSBuild 不在 PATH，可用 `-MSBuildPath <path-to-MSBuild.exe>` 指定。
 
