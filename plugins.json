@@ -156,6 +156,26 @@
           "group": "behavior"
         },
         {
+          "key": "enable_custom_uid_text",
+          "label": "自定义右下角 UID 文本",
+          "type": "bool",
+          "default": false,
+          "group": "behavior"
+        },
+        {
+          "key": "custom_uid_text",
+          "label": "UID 位置显示文本",
+          "type": "text",
+          "default": "旅行者",
+          "group": "behavior",
+          "wide": true,
+          "desc": "开启后替换画面右下角 UID 文本，留空保持原样",
+          "placeholder": "例如：旅行者",
+          "visible_when": {
+            "enable_custom_uid_text": true
+          }
+        },
+        {
           "key": "fast_skip_talk",
           "label": "移除对话跳过冷却",
           "type": "bool",

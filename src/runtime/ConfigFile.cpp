@@ -414,6 +414,10 @@ void apply_key(contract::SharedConfig& config, const std::string& key, const Val
         set_string(config.autopickup_blacklist2, sizeof(config.autopickup_blacklist2));
     else if (key == "autopickup_blacklist3")
         set_string(config.autopickup_blacklist3, sizeof(config.autopickup_blacklist3));
+    else if (key == "enable_custom_uid_text")
+        set_bool(config.enable_custom_uid_text);
+    else if (key == "custom_uid_text")
+        set_string(config.custom_uid_text, sizeof(config.custom_uid_text));
 }
 
 bool parse_values(Parser& parser, contract::SharedConfig& config, std::string& error)

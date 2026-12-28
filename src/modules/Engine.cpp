@@ -222,8 +222,17 @@ void __fastcall Engine::watermark_hook(void* self, void* text, bool flag)
 
     engine->state_.scene.update(text);
 
+    // 自定义 UID 文本：替换画面右下角水印文字，原文字仍用于场景检测。
+    void* display = text;
+    const contract::SharedConfig& config = engine->state_.config;
+    if (config.enable_custom_uid_text && config.custom_uid_text[0] != 0)
+    {
+        if (void* custom = engine->state_.bridge.intern_text(config.custom_uid_text))
+            display = custom;
+    }
+
     if (engine->watermark_trampoline_)
-        rt::call_original<WatermarkFn>(engine->watermark_trampoline_, self, text, flag);
+        rt::call_original<WatermarkFn>(engine->watermark_trampoline_, self, display, flag);
 
     engine->hide_watermark();
 }

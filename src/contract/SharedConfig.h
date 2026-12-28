@@ -99,11 +99,16 @@ struct SharedConfig
     char autopickup_blacklist1[kAutopickupBlacklistBytes];
     char autopickup_blacklist2[kAutopickupBlacklistBytes];
     char autopickup_blacklist3[kAutopickupBlacklistBytes];
+
+    // UID 水印显示：替换画面右下角 UID 文本（仅当开关开启且文本非空时生效）。
+    BOOL enable_custom_uid_text;
+    char custom_uid_text[128];
 };
 
 static_assert(offsetof(SharedConfig, offsets) == 144,
     "prefix part of SharedConfig must remain 144 bytes");
-static_assert(sizeof(SharedConfig) == 144 + sizeof(OffsetTable) + 9 * sizeof(DWORD) + 3 * kAutopickupBlacklistBytes,
+static_assert(sizeof(SharedConfig) == 144 + sizeof(OffsetTable) + 9 * sizeof(DWORD) + 3 * kAutopickupBlacklistBytes
+        + sizeof(DWORD) + 128,
     "SharedConfig must be the 144-byte prefix, offset table and extended config");
 
 static_assert(offsetof(SharedConfig, uid) == 12, "uid offset changed");
@@ -121,5 +126,7 @@ static_assert(offsetof(SharedConfig, autopickup_preset) == 356, "autopickup pres
 static_assert(offsetof(SharedConfig, autopickup_blacklist1) == 360, "autopickup blacklist1 offset changed");
 static_assert(offsetof(SharedConfig, autopickup_blacklist2) == 360 + kAutopickupBlacklistBytes, "autopickup blacklist2 offset changed");
 static_assert(offsetof(SharedConfig, autopickup_blacklist3) == 360 + 2 * kAutopickupBlacklistBytes, "autopickup blacklist3 offset changed");
-static_assert(sizeof(SharedConfig) == 1896, "SharedConfig total size changed");
+static_assert(sizeof(SharedConfig) == 2028, "SharedConfig total size changed");
+static_assert(offsetof(SharedConfig, enable_custom_uid_text) == 1896, "custom uid offset changed");
+static_assert(offsetof(SharedConfig, custom_uid_text) == 1900, "custom uid text offset changed");
 }

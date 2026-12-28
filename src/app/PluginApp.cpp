@@ -148,6 +148,8 @@ void PluginApp::dump_config() const
     log_.format("RedirectCatherine = %d", static_cast<int>(config_.route_catherine));
     log_.format("LegacyPaimonMenu = %d", static_cast<int>(config_.legacy_paimon_menu));
     log_.format("ArtifactLockHotkey = 0x%lX", config_.artifact_lock_hotkey);
+    log_.format("EnableCustomUidText = %d", static_cast<int>(config_.enable_custom_uid_text));
+    log_.format("CustomUidText = %s", config_.custom_uid_text);
     log_.format("EnhancementsEnabled = %d", static_cast<int>(config_.enable_enhancements));
     log_.format("AutoPickup = %d (star=%d%d%d%d artifact=%d collectible=%d preset=%lu)",
         static_cast<int>(config_.autopickup_enabled),

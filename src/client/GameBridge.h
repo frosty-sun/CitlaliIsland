@@ -22,6 +22,9 @@ public:
     bool node_active(void* node) const;
     const wchar_t* node_name(void* node) const;
     void set_node_active(void* node, bool active) const;
+    void* find_component(void* node, const char* type_name) const;
+    void set_text(void* component, void* text) const;
+    void* text_value(void* component) const;
     void select_device(managed::InputDevice device) const;
     void* paimon_receiver() const;
 
@@ -41,6 +44,8 @@ public:
     void* fn_set_fog = nullptr;
     void* fn_catherine_dialog = nullptr;
     void* fn_exploration = nullptr;
+    void* fn_get_component = nullptr;
+    void* fn_set_text = nullptr;
 
 private:
     void call_input_switch(void* function, managed::InputDevice device) const;

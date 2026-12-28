@@ -9,6 +9,8 @@ using FindNodeFn = void* (*)(void*);
 using SetActiveFn = void (*)(void*, bool);
 using GetActiveFn = bool (*)(void*);
 using GetNameFn = void* (*)(void*);
+using GetComponentFn = void* (*)(void*, void*, const void*);
+using SetTextFn = void (*)(void*, void*, const void*);
 using InputSwitchFn = void (*)(void*, managed::InputDevice, bool, const void*);
 
 struct Binding
@@ -37,6 +39,8 @@ void GameBridge::bind(const contract::OffsetTable& offsets)
         { contract::Slot::SetFog, &GameBridge::fn_set_fog },
         { contract::Slot::CatherineOpenDialog, &GameBridge::fn_catherine_dialog },
         { contract::Slot::ExplorationEntry, &GameBridge::fn_exploration },
+        { contract::Slot::GetComponent, &GameBridge::fn_get_component },
+        { contract::Slot::SetText, &GameBridge::fn_set_text },
     };
 
     for (const Binding& binding : kBindings)
@@ -87,6 +91,31 @@ void GameBridge::set_node_active(void* node, bool active) const
     if (!fn_set_active || !node)
         return;
     rt::call_fn<SetActiveFn>(fn_set_active, node, active);
+}
+
+void* GameBridge::find_component(void* node, const char* type_name) const
+{
+    if (!fn_get_component || !node || !type_name)
+        return nullptr;
+    void* managed = intern_text(type_name);
+    if (!managed)
+        return nullptr;
+    return rt::call_fn<GetComponentFn>(fn_get_component, node, managed, nullptr);
+}
+
+void GameBridge::set_text(void* component, void* text) const
+{
+    if (!fn_set_text || !component)
+        return;
+    rt::call_fn<SetTextFn>(fn_set_text, component, text, nullptr);
+}
+
+void* GameBridge::text_value(void* component) const
+{
+    if (!component)
+        return nullptr;
+    // UnityEngine.UI.Text 的文本字段位于对象偏移 0xE0（与 SetText 特征码一致）。
+    return managed::read_pointer(component, 0xE0);
 }
 
 void GameBridge::select_device(managed::InputDevice device) const
