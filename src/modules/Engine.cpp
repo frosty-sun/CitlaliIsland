@@ -8,6 +8,13 @@ using FovFn = void (*)(void*, float);
 using UidFn = void (*)(void*, uint32_t);
 using UpdateFn = void (*)(void*);
 using WatermarkFn = void (*)(void*, void*, bool);
+using WatermarkTextFn = void (*)(void*, void*, bool);
+
+// SetWaterMaskUID 的 this 在 +0x58 持有水印文本组件，设置显示文本的虚方法位于
+// 该组件类的 +0x358 槽位（与 SetWaterMaskUID 内部使用的路径一致）。
+constexpr std::size_t kWatermarkComponentOffset = 0x58;
+constexpr std::size_t kWatermarkSetterOffset = 0x358;
+constexpr std::size_t kIl2CppObjectCachedOffset = 0x10;
 }
 
 Engine* Engine::self_ = nullptr;
@@ -222,17 +229,33 @@ void __fastcall Engine::watermark_hook(void* self, void* text, bool flag)
 
     engine->state_.scene.update(text);
 
-    // 自定义 UID 文本：替换画面右下角水印文字，原文字仍用于场景检测。
-    void* display = text;
+    if (engine->watermark_trampoline_)
+        rt::call_original<WatermarkFn>(engine->watermark_trampoline_, self, text, flag);
+
+    // 自定义 UID 文本：SetWaterMaskUID 会在传入文本非空时拼接成 "<text> UID: <uid>"，
+    // 直接替换 text 参数只能得到前缀。这里先让原函数完成原有刷新，
+    // 再把水印组件的显示文本整体替换为自定义文本。
     const contract::SharedConfig& config = engine->state_.config;
     if (config.enable_custom_uid_text && config.custom_uid_text[0] != 0)
     {
-        if (void* custom = engine->state_.bridge.intern_text(config.custom_uid_text))
-            display = custom;
+        __try
+        {
+            if (void* custom = engine->state_.bridge.intern_text(config.custom_uid_text))
+            {
+                void* component = managed::read_pointer(self, kWatermarkComponentOffset);
+                if (component && managed::read_pointer(component, kIl2CppObjectCachedOffset))
+                {
+                    void* klass = managed::read_pointer(component);
+                    void* setter = klass ? managed::read_pointer(klass, kWatermarkSetterOffset) : nullptr;
+                    if (setter)
+                        rt::call_fn<WatermarkTextFn>(setter, component, custom, false);
+                }
+            }
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+        }
     }
-
-    if (engine->watermark_trampoline_)
-        rt::call_original<WatermarkFn>(engine->watermark_trampoline_, self, display, flag);
 
     engine->hide_watermark();
 }
