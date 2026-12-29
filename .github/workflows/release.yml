@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,7 +14,69 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check whether version advanced
+        id: check
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+
+          $version = (Get-Content -Raw -LiteralPath 'VERSION').Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid VERSION file: $version" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Current version: $version"
+
+          if ($env:EVENT_NAME -eq 'workflow_dispatch') {
+            "should_build=true" >> $env:GITHUB_OUTPUT
+            Write-Host 'Manual workflow_dispatch: force build and release'
+            exit 0
+          }
+
+          $previous = $null
+          if ($env:BEFORE_SHA -and $env:BEFORE_SHA -notmatch '^0+$') {
+            $previousVersion = (git show "$($env:BEFORE_SHA):VERSION" 2>$null | Out-String).Trim()
+            if ($LASTEXITCODE -eq 0 -and $previousVersion -match '^\d+\.\d+\.\d+$') {
+              $previous = $previousVersion
+            }
+          }
+          if (-not $previous) {
+            $latestTag = git tag --list 'v*' --sort=-v:refname | Select-Object -First 1
+            if ($latestTag) { $previous = $latestTag.TrimStart('v', 'V') }
+            Write-Host "Previous commit unavailable, fallback to latest tag: $latestTag"
+          }
+          if (-not $previous) {
+            "should_build=true" >> $env:GITHUB_OUTPUT
+            Write-Host 'No previous version found: build and release'
+            exit 0
+          }
+
+          if ([version]$version -gt [version]$previous) {
+            "should_build=true" >> $env:GITHUB_OUTPUT
+            Write-Host "Version advanced: $previous -> $version; build and release"
+          } else {
+            "should_build=false" >> $env:GITHUB_OUTPUT
+            Write-Host "Version not advanced: $previous -> $version; skip build and release"
+          }
+
   release:
+    needs: check-version
+    if: needs.check-version.outputs.should_build == 'true'
     runs-on: windows-latest
     steps:
       - name: Checkout
