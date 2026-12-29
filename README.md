@@ -85,7 +85,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 0.1.2
 
 ### 自动发布
 
-仓库通过 GitHub Actions（`.github/workflows/release.yml`）在推送到 `main` 分支时自动构建并发布 Release：
+仓库通过 GitHub Actions（`.github/workflows/release.yml`）在推送到 `main` 分支时检查 `VERSION` 是否推进：只有版本号高于推送前的版本时才会自动构建并发布 Release，未更新版本号的推送会跳过构建与发布（手动触发 `workflow_dispatch` 可强制构建）：
 
 1. 读取 `VERSION` 文件作为版本号（标签 `v<version>`）；
 2. 使用 MSBuild 执行 `build.ps1 -Configuration Release`；
