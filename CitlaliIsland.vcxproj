@@ -80,6 +80,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src/app/Diagnostics.cpp" />
     <ClCompile Include="src/app/PluginApp.cpp" />
     <ClCompile Include="src/client/GameBridge.cpp" />
     <ClCompile Include="src/client/OffsetResolver.cpp" />
@@ -110,6 +111,7 @@
     <ClInclude Include="src/plugin.h" />
     <ClInclude Include="src/prelude.h" />
     <ClInclude Include="src/runtime/Call.h" />
+    <ClInclude Include="src/app/Diagnostics.h" />
     <ClInclude Include="src/app/PluginApp.h" />
     <ClInclude Include="src/client/GameBridge.h" />
     <ClInclude Include="src/client/GameData.h" />

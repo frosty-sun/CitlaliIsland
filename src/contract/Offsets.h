@@ -55,6 +55,60 @@ enum class Slot : std::size_t
 
 inline constexpr std::size_t kSlotCount = 45;
 
+inline constexpr const char* kSlotNames[kSlotCount] = {
+    "SetUid",
+    "SetFov",
+    "SetFog",
+    "GetFps",
+    "SetFps",
+    "OpenTeam",
+    "OpenTeamAdvanced",
+    "CheckEnter",
+    "QuestBanner",
+    "FindObject",
+    "ObjectActive",
+    "CameraMove",
+    "DamageText",
+    "TouchInput",
+    "KeyboardMouseInput",
+    "JoypadInput",
+    "CombineEntry",
+    "CombineEntryPartner",
+    "SetupResinList",
+    "ResinList",
+    "FindString",
+    "PlayerPerspective",
+    "IsObjectActive",
+    "GameUpdate",
+    "CatherineEntry",
+    "SetupPlayerProfilePage",
+    "SetWaterMaskUID",
+    "FastSkipTalk",
+    "SetText",
+    "AvatarPaimonAppear",
+    "GetComponent",
+    "PlayerDiveMosaic",
+    "GetName",
+    "CheckCanOpenMap",
+    "InLevelClockPageOk",
+    "InLevelClockPageClose",
+    "ClosePage",
+    "CatherineOpenDialog",
+    "CatherineDialogCtor",
+    "ExplorationEntry",
+    "AvatarPaimonDisappear",
+    "SetupPaimonConfig",
+    "EntryConfigStaticBlock",
+    "EntryConfigStaticField",
+    "EntryConfigListOffset",
+};
+
+inline const char* slot_name(Slot slot) noexcept
+{
+    const auto index = static_cast<std::size_t>(slot);
+    return index < kSlotCount ? kSlotNames[index] : "Unknown";
+}
+
 struct OffsetTable
 {
     DWORD slots[kSlotCount];

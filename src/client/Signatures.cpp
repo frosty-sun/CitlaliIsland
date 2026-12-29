@@ -68,6 +68,76 @@ constexpr const char* kPatternTable[] = {
     /* AutoPickupCount */ "48 83 EC 28 48 8B 41 28 48 85 C0 74 ?? 48 8B 40 40 48 85 C0 74 ?? 8B 40 18 48 83 C4 28 C3 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? CC 0F 1F 80 00 00 00 00 48 83 EC 28 80 3D ?? ?? ?? ?? 01 0F 84 ?? ?? ?? ?? 48 8B 41 28 48 85 C0 0F 84 ?? ?? ?? ?? 4C 8B 48 40 4D 85 C9 0F 84 ?? ?? ?? ?? 41 89 D0 45 2B 41 18 7D ?? 80 3D ?? ?? ?? ?? 01 0F 84 ?? ?? ?? ?? 85 D2 0F 88 ?? ?? ?? ?? 49 8B 41 10 48 85 C0 0F 84 ?? ?? ?? ?? 39 50 18 0F 86 ?? ?? ?? ?? 89 D1 48 8B 4C C8 20 48 85 C9 74 ?? 48 8B 15 ?? ?? ?? ?? 48 8B 01 44 0F B6 82 C5 00 00 00 44 38 80 C5 00 00 00 72 ?? 4C 8B 48 48 31 C0 4B 39 54 C1 F8 48 0F 44 C1 48 83 C4 28 C3",
     /* AutoPickupConfirm */ "56 57 53 48 83 EC 20 48 89 CE 80 3D ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 80 3D ?? ?? ?? ?? 01 0F 84 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 89 C7 48 89 C1 E8 ?? ?? ?? ?? 48 85 FF 0F 84 ?? ?? ?? ?? 48 89 77 10 48 8B 4E 78 48 85 C9 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ?? 85 C0 0F 8E ?? ?? ?? ?? 8B 96 CC 00 00 00 85 D2 0F 88 ?? ?? ?? ?? 48 8B 86 B0 00 00 00 48 85 C0 0F 84 ?? ?? ?? ?? 48 8B 8E A8 00 00 00 48 85 C9 0F 84 ?? ?? ?? ?? 8B 49 18 03 48 18 39 CA 0F 8D ?? ?? ?? ?? 48 8B 4E 78 48 85 C9 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 89 47 18 48 85 C0 0F 84 ?? ?? ?? ?? 48 83 78 10 00 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 47 18 48 85 C0 0F 84 ?? ?? ?? ?? F2 0F 10 48 70",
 };
+
+constexpr const char* kNameTable[] = {
+    "ActorGlobalCall",
+    "ActorAccessOversea",
+    "PaimonEntityOversea",
+    "ActorByEntity",
+    "QuestBanner",
+    "ClockClosePage",
+    "FrameCountRead",
+    "FrameCountSet",
+    "Fov",
+    "InputTouch",
+    "InputGamepad",
+    "InputMouse",
+    "FindObject",
+    "SetUid",
+    "SetActive",
+    "IsActive",
+    "CameraMove",
+    "DamageText",
+    "Fog",
+    "Perspective",
+    "DiveMosaic",
+    "DiveMosaicOversea",
+    "DisplayEffect",
+    "FindString",
+    "CombinePartner",
+    "CombinePartnerOversea",
+    "CombineEntry",
+    "CanEnter",
+    "TeamAdvanced",
+    "OpenTeam",
+    "MapAllowed",
+    "ObjectName",
+    "Update",
+    "ResinSetup",
+    "ClockConfirm",
+    "ClockConfirmOversea",
+    "ClockClose",
+    "ClosePageCaller",
+    "GetComponent",
+    "PaimonAppear",
+    "PaimonDisappear",
+    "SetText",
+    "WatermarkUid",
+    "ProfilePage",
+    "DialogGate",
+    "PaimonConfig",
+    "CatherineEntry",
+    "CatherineEntryOversea",
+    "CatherineDialog",
+    "CatherineDialogOversea",
+    "CatherineCtor",
+    "Exploration",
+    "ExplorationOversea",
+    "QuestBannerOversea",
+    "ClockCloseOversea",
+    "InputTouchOversea",
+    "InputMouseOversea",
+    "InputGamepadOversea",
+    "CatherineCtorOversea",
+    "AutoPickupHook",
+    "AutoPickupCount",
+    "AutoPickupConfirm",
+};
+
+static_assert(std::size(kPatternTable) == std::size(kNameTable),
+    "Signature pattern and name tables must stay in sync");
+static_assert(std::size(kNameTable) == static_cast<std::size_t>(Id::Count),
+    "Signature name table must cover every signature id");
 }
 
 std::string_view text(Id id)
@@ -78,5 +148,15 @@ std::string_view text(Id id)
         return {};
     }
     return kPatternTable[index];
+}
+
+std::string_view name(Id id)
+{
+    const auto index = static_cast<std::size_t>(id);
+    if (index >= std::size(kNameTable))
+    {
+        return {};
+    }
+    return kNameTable[index];
 }
 }

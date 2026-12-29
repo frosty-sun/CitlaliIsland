@@ -28,4 +28,5 @@
 #include "modules/InputModule.h"
 #include "modules/AutopickupModule.h"
 #include "modules/Engine.h"
+#include "app/Diagnostics.h"
 #include "app/PluginApp.h"

@@ -16,6 +16,7 @@
 #include <cstring>
 #include <cwchar>
 #include <iostream>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>

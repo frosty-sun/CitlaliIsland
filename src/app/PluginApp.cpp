@@ -1,5 +1,9 @@
 #include "plugin.h"
 
+#ifndef CITLALI_ISLAND_VERSION
+#define CITLALI_ISLAND_VERSION "unknown"
+#endif
+
 namespace citlali::app
 {
 namespace
@@ -81,11 +85,32 @@ bool PluginApp::start()
     // 业务配置来自 JSON 文件，需在读取 verbose_log 之前加载。
     engine_.reload_config(true);
 
+    // 日志与诊断写到插件配置文件同目录，工具箱诊断页直接读取。
+    log_.open_file(header_.config_path);
+    {
+        char session[192]{};
+        std::snprintf(session, sizeof(session),
+            "=== CitlaliIsland v%s session start (exe=%s, global=%d, enhancements=%d, autopickup=%d, debug=%d) ===",
+            CITLALI_ISLAND_VERSION,
+            image_.global_build() ? "GenshinImpact.exe" : "YuanShen.exe",
+            static_cast<int>(config_.global_server),
+            static_cast<int>(config_.enable_enhancements),
+            static_cast<int>(config_.autopickup_enabled),
+            static_cast<int>(config_.verbose_log));
+        log_.event(session);
+    }
+
     if (config_.verbose_log)
         open_debug_console();
 
     if (MH_Initialize() != MH_OK)
+    {
+        log_.event("MH_Initialize failed");
+        client::OffsetReport empty;
+        (void)write_diagnostics(
+            DiagnosticsInput{ config_, header_, image_, empty, false, "MH_Initialize failed" });
         return false;
+    }
     hooks_ready_ = true;
 
     if (config_.verbose_log)
@@ -94,9 +119,23 @@ bool PluginApp::start()
         dump_config();
     }
 
-    client::resolve_offsets(image_, config_, bridge_, log_);
+    client::OffsetReport report;
+    client::resolve_offsets(image_, config_, bridge_, log_, &report);
     bridge_.bind(config_.offsets);
     engine_.initialize();
+
+    {
+        char summary[192]{};
+        const std::size_t used = report.used_signature_count();
+        const std::size_t failed = report.failed_signature_count();
+        std::snprintf(summary, sizeof(summary),
+            "Offsets resolved: %zu/%zu slots; signatures matched %zu/%zu used (%zu failed); warnings: %zu",
+            report.resolved_slot_count(), contract::kSlotCount,
+            used - failed, used, failed, report.warnings.size());
+        log_.event(summary);
+        for (const std::string& warning : report.warnings)
+            log_.event(warning);
+    }
 
     if (config_.verbose_log)
         dump_offsets();
@@ -104,7 +143,24 @@ bool PluginApp::start()
     const MH_STATUS enable_status = MH_EnableHook(MH_ALL_HOOKS);
     if (config_.verbose_log)
         append_debug_log("enable-all status=%d", static_cast<int>(enable_status));
-    if (enable_status != MH_OK)
+
+    const bool hooks_enabled = enable_status == MH_OK;
+    const char* diagnostics_error = nullptr;
+    char hook_error[96]{};
+    if (!hooks_enabled)
+    {
+        std::snprintf(hook_error, sizeof(hook_error),
+            "MH_EnableHook failed (status=%d)", static_cast<int>(enable_status));
+        report.warn(hook_error);
+        log_.event(hook_error);
+        diagnostics_error = hook_error;
+    }
+
+    if (!write_diagnostics(
+            DiagnosticsInput{ config_, header_, image_, report, hooks_enabled, diagnostics_error }))
+        log_.event("Failed to write island-diagnostics.json");
+
+    if (!hooks_enabled)
     {
         MH_Uninitialize();
         hooks_ready_ = false;

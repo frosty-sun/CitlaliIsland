@@ -12,10 +12,33 @@ constexpr int kAccessScanLimit = 0x600;
 constexpr int kAccessBytes = 38;
 constexpr SigId kNoGlobal = SigId::Count;
 
-const void* locate(const rt::GameImage& image, SigId local, SigId global)
+const void* find_signature(const rt::GameImage& image, SigId id, OffsetReport* report)
+{
+    const void* hit = rt::Signature(sig::text(id)).search(image);
+    if (report)
+    {
+        SignatureResolution& entry = report->signatures[static_cast<std::size_t>(id)];
+        entry.used = true;
+        if (hit)
+        {
+            entry.matched = true;
+            if (entry.rva == 0)
+                entry.rva = image.rva_of(hit);
+        }
+    }
+    return hit;
+}
+
+void note_warning(OffsetReport* report, const char* message)
+{
+    if (report)
+        report->warn(message);
+}
+
+const void* locate(const rt::GameImage& image, SigId local, SigId global, OffsetReport* report)
 {
     const bool use_global = global != kNoGlobal && image.global_build();
-    return rt::Signature(sig::text(use_global ? global : local)).search(image);
+    return find_signature(image, use_global ? global : local, report);
 }
 
 void scan_direct(
@@ -23,9 +46,10 @@ void scan_direct(
     contract::OffsetTable& table,
     Slot slot,
     SigId local,
-    SigId global = kNoGlobal)
+    SigId global,
+    OffsetReport* report)
 {
-    const void* hit = locate(image, local, global);
+    const void* hit = locate(image, local, global, report);
     if (hit)
         table[slot] = image.rva_of(hit);
 }
@@ -34,9 +58,10 @@ void scan_relative(
     const rt::GameImage& image,
     contract::OffsetTable& table,
     Slot slot,
-    SigId id)
+    SigId id,
+    OffsetReport* report)
 {
-    const void* site = rt::Signature(sig::text(id)).search(image);
+    const void* site = find_signature(image, id, report);
     if (!site)
         return;
     void* target = rt::follow_relative(const_cast<void*>(site));
@@ -51,9 +76,10 @@ void scan_input_switch(
     Slot slot,
     SigId local,
     SigId global,
-    int call_offset)
+    int call_offset,
+    OffsetReport* report)
 {
-    const void* hit = locate(image, local, global);
+    const void* hit = locate(image, local, global, report);
     if (!hit)
         return;
 
@@ -78,10 +104,10 @@ std::optional<std::size_t> function_length(void* entry_point)
     return static_cast<std::size_t>(entry->EndAddress - entry->BeginAddress);
 }
 
-DWORD resolve_dive_call(const rt::GameImage& image)
+DWORD resolve_dive_call(const rt::GameImage& image, OffsetReport* report)
 {
-    const void* caller_hit = locate(image, SigId::DiveMosaic, SigId::DiveMosaicOversea);
-    const void* effect_hit = rt::Signature(sig::text(SigId::DisplayEffect)).search(image);
+    const void* caller_hit = locate(image, SigId::DiveMosaic, SigId::DiveMosaicOversea, report);
+    const void* effect_hit = find_signature(image, SigId::DisplayEffect, report);
     if (!caller_hit || !effect_hit)
         return 0;
 
@@ -292,7 +318,7 @@ std::optional<EntryConfigAccess> find_entry_config_access(
     return std::nullopt;
 }
 
-void resolve_catherine(const rt::GameImage& image, contract::OffsetTable& table)
+void resolve_catherine(const rt::GameImage& image, contract::OffsetTable& table, OffsetReport* report)
 {
     struct Rule
     {
@@ -314,7 +340,7 @@ void resolve_catherine(const rt::GameImage& image, contract::OffsetTable& table)
     {
         if (table[rule.slot] != 0)
             continue;
-        if (const void* hit = rt::Signature(sig::text(rule.id)).search(image))
+        if (const void* hit = find_signature(image, rule.id, report))
             table[rule.slot] = image.rva_of(hit);
     }
 }
@@ -322,11 +348,12 @@ void resolve_catherine(const rt::GameImage& image, contract::OffsetTable& table)
 void resolve_paimon(
     const rt::GameImage& image,
     contract::OffsetTable& table,
-    const rt::RuntimeLog& log)
+    const rt::RuntimeLog& log,
+    OffsetReport* report)
 {
     if (table[Slot::SetupPaimonConfig] == 0)
     {
-        if (const void* hit = rt::Signature(sig::text(SigId::PaimonConfig)).search(image))
+        if (const void* hit = find_signature(image, SigId::PaimonConfig, report))
             table[Slot::SetupPaimonConfig] = image.rva_of(hit);
     }
 
@@ -344,6 +371,7 @@ void resolve_paimon(
     if (!access)
     {
         log.line("LegacyPaimonMenu: UIEntryConfig access not found in SetupPaimonConfig - feature disabled");
+        note_warning(report, "LegacyPaimonMenu: UIEntryConfig access not found in SetupPaimonConfig - feature disabled");
         table[Slot::SetupPaimonConfig] = 0;
         return;
     }
@@ -353,7 +381,7 @@ void resolve_paimon(
     table[Slot::EntryConfigListOffset] = access->list_offset;
 }
 
-void scan_direct_table(const rt::GameImage& image, contract::OffsetTable& table)
+void scan_direct_table(const rt::GameImage& image, contract::OffsetTable& table, OffsetReport* report)
 {
     struct Entry
     {
@@ -393,34 +421,35 @@ void scan_direct_table(const rt::GameImage& image, contract::OffsetTable& table)
     };
 
     for (const Entry& entry : kEntries)
-        scan_direct(image, table, entry.slot, entry.local, entry.global);
+        scan_direct(image, table, entry.slot, entry.local, entry.global, report);
 }
 
 void scan_direct_offsets(
     const rt::GameImage& image,
     contract::OffsetTable& table,
     GameBridge& bridge,
-    const rt::RuntimeLog& log)
+    const rt::RuntimeLog& log,
+    OffsetReport* report)
 {
     std::memset(&table, 0, sizeof(table));
 
     scan_input_switch(image, table, bridge, Slot::TouchInput,
-        SigId::InputTouch, SigId::InputTouchOversea, 28);
+        SigId::InputTouch, SigId::InputTouchOversea, 28, report);
     scan_input_switch(image, table, bridge, Slot::KeyboardMouseInput,
-        SigId::InputMouse, SigId::InputMouseOversea, 31);
+        SigId::InputMouse, SigId::InputMouseOversea, 31, report);
     scan_input_switch(image, table, bridge, Slot::JoypadInput,
-        SigId::InputGamepad, SigId::InputGamepadOversea, 31);
+        SigId::InputGamepad, SigId::InputGamepadOversea, 31, report);
 
-    scan_direct_table(image, table);
+    scan_direct_table(image, table, report);
 
-    table[Slot::PlayerDiveMosaic] = resolve_dive_call(image);
-    scan_relative(image, table, Slot::GetFps, SigId::FrameCountRead);
-    scan_relative(image, table, Slot::SetFps, SigId::FrameCountSet);
+    table[Slot::PlayerDiveMosaic] = resolve_dive_call(image, report);
+    scan_relative(image, table, Slot::GetFps, SigId::FrameCountRead, report);
+    scan_relative(image, table, Slot::SetFps, SigId::FrameCountSet, report);
 
-    if (const void* caller = rt::Signature(sig::text(SigId::ClosePageCaller)).search(image))
+    if (const void* caller = find_signature(image, SigId::ClosePageCaller, report))
         table[Slot::ClosePage] = rt::read_dword(caller, 0x23);
 
-    if (const void* gate = rt::Signature(sig::text(SigId::DialogGate)).search(image))
+    if (const void* gate = find_signature(image, SigId::DialogGate, report))
     {
         if (void* jump = find_dialog_jump(const_cast<void*>(gate)))
         {
@@ -429,6 +458,7 @@ void scan_direct_offsets(
         else
         {
             log.line("FastSkipTalk: cooldown jump not found in function - feature disabled");
+            note_warning(report, "FastSkipTalk: cooldown jump not found in function - feature disabled");
         }
     }
 
@@ -438,24 +468,60 @@ void scan_direct_offsets(
         {
             table[Slot::ResinList] = find_resin_field(function);
             if (table[Slot::ResinList] == 0)
+            {
                 log.line("ResinList: field offset not found in SetupResinList - resin filtering disabled");
+                note_warning(report, "ResinList: field offset not found in SetupResinList - resin filtering disabled");
+            }
         }
     }
 }
+}
+
+void OffsetReport::warn(std::string message)
+{
+    warnings.push_back(std::move(message));
+}
+
+std::size_t OffsetReport::resolved_slot_count() const noexcept
+{
+    return static_cast<std::size_t>(std::count_if(slots.begin(), slots.end(),
+        [](const SlotResolution& slot) { return slot.resolved; }));
+}
+
+std::size_t OffsetReport::used_signature_count() const noexcept
+{
+    return static_cast<std::size_t>(std::count_if(signatures.begin(), signatures.end(),
+        [](const SignatureResolution& signature) { return signature.used; }));
+}
+
+std::size_t OffsetReport::failed_signature_count() const noexcept
+{
+    return static_cast<std::size_t>(std::count_if(signatures.begin(), signatures.end(),
+        [](const SignatureResolution& signature) { return signature.used && !signature.matched; }));
 }
 
 void resolve_offsets(
     const rt::GameImage& image,
     contract::SharedConfig& config,
     GameBridge& bridge,
-    const rt::RuntimeLog& log)
+    const rt::RuntimeLog& log,
+    OffsetReport* report)
 {
     contract::OffsetTable& table = config.offsets;
 
     if (!config.host_supplies_offsets)
-        scan_direct_offsets(image, table, bridge, log);
+        scan_direct_offsets(image, table, bridge, log, report);
 
-    resolve_catherine(image, table);
-    resolve_paimon(image, table, log);
+    resolve_catherine(image, table, report);
+    resolve_paimon(image, table, log, report);
+
+    if (report)
+    {
+        for (std::size_t index = 0; index < contract::kSlotCount; ++index)
+        {
+            report->slots[index].rva = table.slots[index];
+            report->slots[index].resolved = table.slots[index] != 0;
+        }
+    }
 }
 }

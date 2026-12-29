@@ -70,4 +70,5 @@ enum class Id : std::uint8_t
 };
 
 std::string_view text(Id id);
+std::string_view name(Id id);
 }
