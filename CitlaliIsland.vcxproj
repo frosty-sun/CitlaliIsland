@@ -87,6 +87,7 @@
     <ClCompile Include="src/client/Signatures.cpp" />
     <ClCompile Include="src/main.cpp" />
     <ClCompile Include="src/modules/AutopickupModule.cpp" />
+    <ClCompile Include="src/modules/BuffHudModule.cpp" />
     <ClCompile Include="src/modules/CameraModule.cpp" />
     <ClCompile Include="src/modules/CompanionModule.cpp" />
     <ClCompile Include="src/modules/Engine.cpp" />

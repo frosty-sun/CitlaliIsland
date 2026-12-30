@@ -60,6 +60,7 @@ private:
     CompanionModule companion_;
     InputModule input_;
     AutopickupModule autopickup_;
+    BuffHudModule buff_hud_;
 
     void* fov_trampoline_ = nullptr;
     void* uid_trampoline_ = nullptr;

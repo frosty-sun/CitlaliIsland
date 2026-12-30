@@ -25,6 +25,7 @@
 #include "modules/InterfaceModule.h"
 #include "modules/GameplayModule.h"
 #include "modules/CompanionModule.h"
+#include "modules/BuffHudModule.h"
 #include "modules/InputModule.h"
 #include "modules/AutopickupModule.h"
 #include "modules/Engine.h"

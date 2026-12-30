@@ -383,11 +383,11 @@ inline constexpr const char* const kCollectibleNames[] = {
     "深海鳗鳗", "赤鳍陆鳗鳗", "藤纹陆鳗鳗", "红角蜥",
     "绿角蜥", "蓝角蜥", "赤尾蜥", "嗜髓蜥",
     "太阳蟹", "将军蟹", "薄红蟹", "岩居蟹",
-    "黄金蟹", "青蛙", "泥蛙", "丛林树蛙",
+    "黄金蟹", "海蓝蟹", "青蛙", "泥蛙", "丛林树蛙",
     "金鳅鳅", "晴天鳅鳅", "落日鳅鳅", "黑背鲈鱼",
     "黄金鲈鱼", "蓝鳍鲈鱼",
 };
-inline constexpr std::size_t kCollectibleNamesCount = 978;
+inline constexpr std::size_t kCollectibleNamesCount = 979;
 
 struct SpecialBlacklistEntry
 {
@@ -397,14 +397,14 @@ struct SpecialBlacklistEntry
 };
 inline constexpr const char* const kSpecialMembers0[] = { "流沙鳗鳗", "深海鳗鳗", "赤鳍陆鳗鳗", "藤纹陆鳗鳗" };
 inline constexpr const char* const kSpecialMembers1[] = { "红角蜥", "绿角蜥", "蓝角蜥", "赤尾蜥", "嗜髓蜥" };
-inline constexpr const char* const kSpecialMembers2[] = { "太阳蟹", "将军蟹", "薄红蟹", "岩居蟹", "黄金蟹" };
+inline constexpr const char* const kSpecialMembers2[] = { "太阳蟹", "将军蟹", "薄红蟹", "岩居蟹", "黄金蟹", "海蓝蟹" };
 inline constexpr const char* const kSpecialMembers3[] = { "青蛙", "泥蛙", "丛林树蛙" };
 inline constexpr const char* const kSpecialMembers4[] = { "金鳅鳅", "晴天鳅鳅", "落日鳅鳅" };
 inline constexpr const char* const kSpecialMembers5[] = { "黑背鲈鱼", "黄金鲈鱼", "蓝鳍鲈鱼" };
 inline constexpr SpecialBlacklistEntry kSpecialBlacklists[] = {
     { "鳗肉", kSpecialMembers0, 4 },
     { "蜥蜴尾巴", kSpecialMembers1, 5 },
-    { "螃蟹", kSpecialMembers2, 5 },
+    { "螃蟹", kSpecialMembers2, 6 },
     { "青蛙", kSpecialMembers3, 3 },
     { "鳅鳅宝玉", kSpecialMembers4, 3 },
     { "鱼肉", kSpecialMembers5, 3 },

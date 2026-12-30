@@ -37,6 +37,7 @@ Engine::Engine(
     , companion_(state_)
     , input_(state_)
     , autopickup_(state_)
+    , buff_hud_(state_)
 {
     window.set_callbacks(rt::WindowRouter::Callbacks{
         this,
@@ -108,6 +109,7 @@ void Engine::initialize()
         companion_.init();
         gameplay_.init_combine();
         gameplay_.init_catherine();
+        buff_hud_.init();
     }
 
     autopickup_.init();
@@ -164,6 +166,7 @@ void Engine::dispatch()
     input_.tick_pad_switch();
     gameplay_.tick_combine();
     gameplay_.tick_artifact_lock();
+    buff_hud_.tick();
 }
 
 void Engine::hide_watermark()
