@@ -91,19 +91,22 @@ DWORD resolve_dive_call(const rt::GameImage& image)
     if (!length)
         return 0;
 
+    // Game 7.3 calls DisplayEffect eight times in this function. The
+    // underwater mosaic is the sixth call, not the last one. Picking the
+    // last call patched an unrelated effect and left the mosaic active.
+    constexpr std::size_t kDiveMosaicCallOrdinal = 6;
     uint8_t* cursor = caller;
     uint8_t* finish = caller + *length;
-    uint8_t* last_call = nullptr;
+    std::size_t calls_seen = 0;
     while (cursor + 5 <= finish)
     {
         const bool calls_effect = rt::looks_like_call(cursor)
             && rt::follow_relative(cursor, 1, 5) == effect;
-        if (calls_effect)
-            last_call = cursor;
+        if (calls_effect && ++calls_seen == kDiveMosaicCallOrdinal)
+            return image.rva_of(cursor);
         ++cursor;
     }
-
-    return last_call ? image.rva_of(last_call) : 0;
+    return 0;
 }
 
 bool has_bytes(const uint8_t* code, const uint8_t* bytes, std::size_t count) noexcept
